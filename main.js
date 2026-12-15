@@ -479,6 +479,7 @@ function frame(now){
   const tc=drag?drag.cat:hover;
   if(tc&&cats.includes(tc)){const v=new THREE.Vector3(tc.x,tc.lift+(tc.st==='nap'||tc.st==='play'?.9:1.45)*tc.s,tc.z).project(camera);tagEl.style.display='block';tagEl.textContent=tc.name;tagEl.style.left=((v.x+1)/2*stage.clientWidth)+'px';tagEl.style.top=((1-v.y)/2*stage.clientHeight)+'px'}
   else tagEl.style.display='none';
+  updHover(now);
   updSketch(dt,now);
   requestAnimationFrame(frame);
 }
@@ -501,8 +502,24 @@ treatBtn.addEventListener('animationend',()=>treatBtn.classList.remove('shake'))
 
 /* ---------- pointer ---------- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gplane=new THREE.Plane(new THREE.Vector3(0,1,0),0),gp=new THREE.Vector3();
-function aim(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera)}
-function hitCat(){const hs=ray.intersectObjects(cats.map(c=>c.m.root),true);for(const x of hs){let o=x.object;while(o&&!o.userData.cat)o=o.parent;if(o)return o.userData.cat}return null}
+let ptr=null; /* last pointer position over the garden, in client pixels */
+const hv=new THREE.Vector3();
+function aimAt(x,y){const r=renderer.domElement.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera)}
+function aim(e){ptr={x:e.clientX,y:e.clientY};aimAt(ptr.x,ptr.y)}
+/* a cat under the pointer; cats are small on screen, so a pointer just beside one counts too */
+function hitCat(){
+  const hs=ray.intersectObjects(cats.map(c=>c.m.root),true);for(const x of hs){let o=x.object;while(o&&!o.userData.cat)o=o.parent;if(o)return o.userData.cat}
+  if(!ptr)return null;
+  const r=renderer.domElement.getBoundingClientRect();let best=null,bd=22;
+  for(const c of cats){hv.set(c.x,c.lift+.4*c.s,c.z).project(camera);const d=Math.hypot(r.left+(hv.x+1)/2*r.width-ptr.x,r.top+(1-hv.y)/2*r.height-ptr.y);if(d<bd){bd=d;best=c}}
+  return best;
+}
+/* cats move under a still pointer, so re-check what's under it a few times a second */
+let lastHover=0;
+function updHover(now){
+  if(!ptr||drag||press||now-lastHover<100)return;lastHover=now;
+  aimAt(ptr.x,ptr.y);hover=hitCat();el.style.cursor=hover?'grab':'pointer';
+}
 function groundPt(){return ray.ray.intersectPlane(gplane,gp)}
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{
@@ -527,7 +544,7 @@ function up(){
   press=null;sowing=false;
 }
 el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{press=null;up()});
-el.addEventListener('pointerleave',()=>{if(!drag)hover=null});
+el.addEventListener('pointerleave',()=>{ptr=null;if(!drag)hover=null});
 
 /* ---------- sketch hint ----------
    Instead of written instructions, a cursor draws a pencil ring on an empty patch,
