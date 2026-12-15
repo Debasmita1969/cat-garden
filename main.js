@@ -1,6 +1,6 @@
 {
 const PAL=PALETTE;
-const stage=document.getElementById('stage');
+const stage=document.getElementById('stage'),tagEl=document.getElementById('tag');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -198,7 +198,10 @@ const cloud=new THREE.Group();
 {const m=new THREE.MeshLambertMaterial({color:PAL.cloud.base,emissive:PAL.cloud.glowMorning});for(let k=0;k<11;k++){const a=k*2.1,r=k?rand(.6,1.4):0;cloud.add(mesh(SPH,m,rand(.7,1.1),rand(.6,.9),rand(.7,1),Math.cos(a)*r*1.4,rand(-.2,.5),Math.sin(a)*r*.7))}cloud.position.set(4,5.2,-7);scene.add(cloud)}
 
 /* ---------- cats ---------- */
-const NAMES=['Miso','Pickle','Tofu','Biscuit','Noodle','Pepper','Mochi','Olive','Pumpkin','Sardine','Waffle','Juniper','Pip','Clover'];
+const NAMES=['Miso','Pickle','Tofu','Biscuit','Noodle','Pepper','Mochi','Olive','Pumpkin','Sardine','Waffle','Juniper','Pip','Clover','Bean','Nutmeg','Ginger','Saffron','Maple','Toffee','Fudge','Truffle','Pudding','Crumpet','Muffin','Scone','Bagel','Pretzel','Dumpling','Wonton','Sushi','Wasabi','Nori','Udon','Ramen','Kimchi','Paprika','Basil','Sage','Thyme','Rosemary','Fennel','Chive','Parsnip','Turnip','Radish','Sprout','Kale','Peaches','Plum','Apricot','Quince','Fig','Damson','Cherry','Berry','Mango','Kiwi','Lychee','Papaya','Coconut','Hazel','Acorn','Chestnut','Pecan','Cashew','Marble','Pebble','Flint','Slate','Ember','Cinder','Smudge','Socks','Mittens','Boots','Whiskers','Patches','Tuppence','Penny','Button','Thimble','Bobbin','Velvet','Luna','Stella','Comet','Nova','Orion','Pluto','Juno','Atlas','Cosmo','Ziggy','Bowie','Elvis','Dolly','Cher','Prince','Freddie','Mabel','Hattie','Winnie','Elsie','Edna','Agnes','Percy','Rupert','Otis','Arlo','Milo','Ollie','Bertie','Alfie','Archie','Wilbur','Gus','Hugo','Iggy','Dot','Twig','Moss','Fern','Willow','Poppy','Daisy','Bramble','Thistle','Heather','Bluebell','Marigold','Tansy','Wren','Robin','Finch','Pippin','Sparrow','Teacup','Kettle','Crouton','Nacho','Tater','Gnocchi','Ravioli','Biscotti','Cannoli','Tiramisu','Churro','Mochaccino','Latte','Chai','Cocoa','Marshmallow','Sherbet','Jellybean','Gumdrop','Sprinkles'];
+/* if the list ever runs out, make up a fresh name from soft syllables (never a numbered repeat) */
+const SYL=[['Bo','Fi','Lu','Mo','Pi','Zu','Ki','Ta','Ru','No','Wi','Ja','Pe','Do','Su','Ko'],['bble','nkie','mble','ppet','zzle','ffin','ndy','cket','lly','sko','mmo','tsu','rkin','mpkin','dle','zo']];
+function freshName(used){for(;;){let n=pick(SYL[0])+pick(SYL[1]);if(Math.random()<.35)n=pick(SYL[0])+pick(SYL[0]).toLowerCase()+pick(SYL[1]);if(!used.has(n))return n}}
 const COATS=[
  {k:'Ginger tabby',...PAL.coats.ginger,p:'tabby'},
  {k:'Black',...PAL.coats.black,p:'solid'},
@@ -208,7 +211,6 @@ const COATS=[
  {k:'Siamese',...PAL.coats.siamese,p:'point'},
  {k:'Cream',...PAL.coats.cream,p:'tabby'}
 ];
-const MAXCATS=12;
 function coatTex(C){
   const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
   g.fillStyle=C.b;g.fillRect(0,0,128,128);
@@ -263,7 +265,9 @@ const TAIL=18,tailPts=Array.from({length:TAIL},()=>new THREE.Vector3());
 const NECK_BODY=new THREE.Vector3(0,.07,.2),NECK_HEAD=new THREE.Vector3(0,-.04,-.05),UP=new THREE.Vector3(0,1,0),va=new THREE.Vector3(),vb=new THREE.Vector3();
 function mkCat(o={}){
   const used=new Set(cats.map(c=>c.name));
-  const name=o.name||NAMES.find(n=>!used.has(n))||pick(NAMES);
+  /* every cat gets a name no other cat has: the starting six in order, then any unused name at random, then made-up ones */
+  const free=NAMES.filter(n=>!used.has(n));
+  const name=o.name||(free.length?(cats.length<6?free[0]:pick(free)):freshName(used));
   const counts=COATS.map((_,k)=>cats.filter(c=>c.coat===k).length);
   const coat=o.coat??counts.indexOf(Math.min(...counts));
   const tc=TOYS.map(k=>cats.filter(c=>c.toy===k).length),tm=Math.min(...tc),toy=o.toy||pick(TOYS.filter((_,k)=>tc[k]===tm));
@@ -424,7 +428,7 @@ const zTex=canvasTex(64,g=>{g.font='bold 48px sans-serif';g.textAlign='center';g
 const hearts=[];
 function spawnHeart(c){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex,transparent:true,depthWrite:false}));s.scale.set(.38,.38,1);s.position.set(c.x+rand(-.2,.2),1.4*c.s,c.z);scene.add(s);hearts.push({s,life:1,vx:rand(-.2,.2)})}
 const zMat=new THREE.SpriteMaterial({map:zTex,transparent:true,depthWrite:false});
-const zs=[];for(let k=0;k<MAXCATS*3;k++){const s=new THREE.Sprite(zMat.clone());s.visible=false;scene.add(s);zs.push(s)}
+const zs=[];function mkZ(){const s=new THREE.Sprite(zMat.clone());s.visible=false;scene.add(s);zs.push(s);return s}for(let k=0;k<36;k++)mkZ();
 const bugs=[];
 function mkBug(){
   const g=new THREE.Group(),col=pick(PAL.butterfly.wings);
@@ -467,22 +471,27 @@ function frame(now){
   for(const b of bugs)updBug(b,dt,t);
   if(bag){bag.t-=dt;bagMesh.position.set(bag.x,0,bag.z);bagMesh.rotation.z=bag.t>6.8&&!reduce?Math.sin(t*30)*.15:0;if(bag.t<=0){bag=null;bagMesh.visible=false}}
   for(let i=hearts.length-1;i>=0;i--){const p=hearts[i];p.life-=dt*.8;p.s.position.y+=dt*.8;p.s.position.x+=p.vx*dt;p.s.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.s);p.s.material.dispose();hearts.splice(i,1)}}
-  let zi=0;for(const c of cats)if(c.st==='nap')for(let j=0;j<3;j++){const s=zs[zi++];if(!s)break;const p=(t*.35+j/3)%1;s.visible=true;s.position.set(c.x+Math.sin(c.hd)*.3+p*.3,.7+p*1.1,c.z+Math.cos(c.hd)*.3);const sc=.22+p*.18;s.scale.set(sc,sc,1);s.material.opacity=Math.sin(p*Math.PI)}
+  let zi=0;for(const c of cats)if(c.st==='nap')for(let j=0;j<3;j++){const s=zs[zi]||mkZ();zi++;const p=(t*.35+j/3)%1;s.visible=true;s.position.set(c.x+Math.sin(c.hd)*.3+p*.3,.7+p*1.1,c.z+Math.cos(c.hd)*.3);const sc=.22+p*.18;s.scale.set(sc,sc,1);s.material.opacity=Math.sin(p*Math.PI)}
   for(;zi<zs.length;zi++)zs[zi].visible=false;
   if(!reduce){cloud.position.x+=dt*.35;if(cloud.position.x>WX/2+6)cloud.position.x=-WX/2-6}
   renderer.render(scene,camera);
+  /* name tag over the hovered (or carried) cat */
+  const tc=drag?drag.cat:hover;
+  if(tc&&cats.includes(tc)){const v=new THREE.Vector3(tc.x,tc.lift+(tc.st==='nap'||tc.st==='play'?.9:1.45)*tc.s,tc.z).project(camera);tagEl.style.display='block';tagEl.textContent=tc.name;tagEl.style.left=((v.x+1)/2*stage.clientWidth)+'px';tagEl.style.top=((1-v.y)/2*stage.clientHeight)+'px'}
+  else tagEl.style.display='none';
   updSketch(dt,now);
   requestAnimationFrame(frame);
 }
 
 /* bring a new cat out where the garden was clicked; returns false if it can't */
 function spawnAt(x,z){
-  const tp=typeAt(x,z);if(cats.length>=MAXCATS||(tp!==FIELD&&tp!==PATH&&tp!==VEG))return false;
+  const tp=typeAt(x,z);if(tp!==FIELD&&tp!==PATH&&tp!==VEG)return false;
   const c=mkCat({x,z});c.pop=0;c.th=c.hd=rand(-.6,.6);setSt(c,'sit',rand(2.5,4));cats.push(c);return true;
 }
 /* treat shaker button: the bag lands somewhere central and every cat runs over */
 const treatBtn=document.getElementById('treat');
 treatBtn.addEventListener('click',()=>{
+  interacted=true;
   let p=randSpot();for(let k=0;k<40&&(Math.abs(p.x)>9||Math.abs(p.z)>5);k++)p=randSpot();
   bag={x:p.x,z:p.z,t:8};bagMesh.visible=true;bagMesh.position.set(bag.x,0,bag.z);
   const n=cats.length;cats.forEach((c,k)=>{if(c.st==='held')return;const a=k/Math.max(1,n)*Math.PI*2;c.off={x:Math.cos(a)*.95,z:Math.sin(a)*.95};c.fast=false;c.next=null;setSt(c,'treat',10)});
@@ -497,7 +506,7 @@ function hitCat(){const hs=ray.intersectObjects(cats.map(c=>c.m.root),true);for(
 function groundPt(){return ray.ray.intersectPlane(gplane,gp)}
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{
-  aim(e);const c=hitCat();el.setPointerCapture(e.pointerId);
+  interacted=true;aim(e);const c=hitCat();el.setPointerCapture(e.pointerId);
   if(c){drag={cat:c,sx:e.clientX,sy:e.clientY,moved:false};el.style.cursor='grabbing'}
   else{const p=groundPt();if(p)press={sx:e.clientX,sy:e.clientY,x:p.x,z:p.z}}
 });
@@ -510,46 +519,61 @@ el.addEventListener('pointermove',e=>{
   }
   if(press&&!sowing&&Math.hypot(e.clientX-press.sx,e.clientY-press.sy)>6){sowing=true;lastSow=performance.now();sow(press.x,press.z)}
   if(sowing){if(performance.now()-lastSow>60){lastSow=performance.now();const p=groundPt();if(p)sow(p.x,p.z)}return}
-  hover=hitCat();el.style.cursor=hover?'grab':'crosshair';
+  hover=hitCat();el.style.cursor=hover?'grab':'pointer';
 });
 function up(){
-  if(drag){const c=drag.cat;if(!drag.moved)play(c);else{if(typeAt(c.x,c.z)===WATER||typeAt(c.x,c.z)===OUT){const p=randSpot();c.x=p.x;c.z=p.z}setSt(c,Math.random()<.6?'groom':'sit',rand(2,4))}drag=null;el.style.cursor=hover?'grab':'crosshair'}
-  if(press&&!sowing){if(spawnAt(press.x,press.z))taught=true;else sow(press.x,press.z)}
+  if(drag){const c=drag.cat;if(!drag.moved)play(c);else{if(typeAt(c.x,c.z)===WATER||typeAt(c.x,c.z)===OUT){const p=randSpot();c.x=p.x;c.z=p.z}setSt(c,Math.random()<.6?'groom':'sit',rand(2,4))}drag=null;el.style.cursor=hover?'grab':'pointer'}
+  if(press&&!sowing&&!spawnAt(press.x,press.z))sow(press.x,press.z);
   press=null;sowing=false;
 }
 el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{press=null;up()});
 el.addEventListener('pointerleave',()=>{if(!drag)hover=null});
 
 /* ---------- sketch hint ----------
-   Instead of written instructions, a pencil ring is drawn on an empty patch and a
-   cat pops out inside it, showing what a click on the garden does. It repeats a
-   couple of times until the visitor brings a cat out themselves. */
-const sketchEl=document.getElementById('sketch');
-let sketch=null,hintN=0,hintAt=0,taught=false;
+   Instead of written instructions, a cursor draws a pencil ring on an empty patch,
+   taps inside it and a cat pops out, showing what a click on the garden does.
+   It plays up to three times, ten seconds apart, until the visitor clicks, drags
+   or shakes the treats themselves. */
+const sketchEl=document.getElementById('sketch'),SVGNS='http://www.w3.org/2000/svg';
+let sketch=null,hintN=0,hintAt=0,interacted=false;
 /* prefers the middle of the garden, where the eye lands first */
 function hintSpot(){for(let k=0;k<120;k++){const p=randSpot(true),m=k<60?.55:1;if(Math.abs(p.x)<(WX/2-4)*m&&Math.abs(p.z)<(WZ/2-3)*m&&cats.every(c=>Math.hypot(c.x-p.x,c.z-p.z)>2.6)&&obst.every(o=>Math.hypot(o.x-p.x,o.z-p.z)>o.r+2.2)&&[0,1,2,3,4,5,6,7].every(k=>{const t=typeAt(p.x+Math.cos(k*.785)*2,p.z+Math.sin(k*.785)*2);return t!==WATER&&t!==OUT}))return p}return null}
+function svg(tag,attrs){const n=document.createElementNS(SVGNS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);return n}
 function startSketch(){
-  const p=hintSpot();if(!p)return;
+  const p=hintSpot();if(!p)return false;
   const w=el.clientWidth,hh=el.clientHeight,a0=rand(0,6),ph=rand(0,6),N=60,v=new THREE.Vector3();
+  const scr=()=>[(v.x+1)/2*w,(1-v.y)/2*hh];
   let d='';
   for(let i=0;i<=N;i++){
     const u=i/N,a=a0+u*Math.PI*2.25,r=1.7*(1+.06*Math.sin(a*2+ph)+.06*u); /* a little past a full turn, drifting outward like a hand-drawn loop */
-    v.set(p.x+Math.cos(a)*r,.02,p.z+Math.sin(a)*r).project(camera);
-    d+=(i?'L':'M')+((v.x+1)/2*w).toFixed(1)+' '+((1-v.y)/2*hh).toFixed(1);
+    v.set(p.x+Math.cos(a)*r,.02,p.z+Math.sin(a)*r).project(camera);const [x,y]=scr();
+    d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
   }
-  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);sketchEl.appendChild(path);
+  v.set(p.x,.02,p.z).project(camera);const centre=scr();
+  const path=svg('path',{d});sketchEl.appendChild(path);
   const len=path.getTotalLength();path.style.strokeDasharray=len;path.style.strokeDashoffset=len;
-  sketch={p,path,len,t:0,done:false};
+  const ripple=svg('circle',{class:'ripple',cx:centre[0],cy:centre[1],r:0});ripple.style.opacity=0;sketchEl.appendChild(ripple);
+  /* an arrow pointer with its tip at 0,0 */
+  const cur=svg('g',{class:'cursor'});cur.appendChild(svg('path',{d:'M0 0L0 17L4.5 13L7.6 20L10.4 18.8L7.4 12L13 12Z'}));sketchEl.appendChild(cur);
+  sketch={p,path,len,ripple,cur,centre,t:0,done:false};return true;
 }
 function updSketch(dt,now){
-  /* wall-clock timing: the first ring starts half a second after the garden appears, then every 12s */
+  /* wall-clock timing: the first ring starts half a second after the garden appears */
   if(!hintAt)hintAt=now+500;
-  if(!sketch){if(!taught&&hintN<3&&!drag&&!press&&!bag&&cats.length<MAXCATS&&now>=hintAt){hintN++;hintAt=now+12000;startSketch()}return}
-  const s=sketch;s.t+=dt;
-  const u=reduce?1:Math.min(1,s.t/.9);s.path.style.strokeDashoffset=s.len*(1-u)*(1-u);
-  if(!s.done&&s.t>=(reduce?.4:1.05)){s.done=true;spawnAt(s.p.x,s.p.z)}
-  if(s.t>1.7)s.path.style.opacity=Math.max(0,1-(s.t-1.7)/.6);
-  if(s.t>2.3){s.path.remove();sketch=null}
+  if(!sketch){if(!interacted&&hintN<3&&!drag&&!press&&!bag&&now>=hintAt){hintAt=now+10000;if(startSketch())hintN++}return}
+  const s=sketch;s.t+=dt;const t=s.t;
+  const ease=x=>1-(1-x)*(1-x);
+  /* 0–.9s draw the ring with the cursor at the pencil tip, glide to the middle, tap at 1.2s, cat at 1.3s */
+  const drawn=reduce?1:ease(Math.min(1,t/.9));
+  s.path.style.strokeDashoffset=s.len*(1-drawn);
+  const tip=s.path.getPointAtLength(s.len*drawn),g=reduce?1:ease(Math.min(1,Math.max(0,(t-.9)/.3)));
+  const cx=tip.x+(s.centre[0]-tip.x)*g,cy=tip.y+(s.centre[1]-tip.y)*g;
+  const tap=reduce?0:Math.max(0,Math.sin(Math.min(1,Math.max(0,(t-1.2)/.2))*Math.PI));
+  s.cur.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${(1-tap*.18).toFixed(3)})`);
+  if(t>=(reduce?.4:1.2)){const r=Math.min(1,(t-(reduce?.4:1.2))/.5);s.ripple.setAttribute('r',(6+r*22).toFixed(1));s.ripple.style.opacity=(1-r).toFixed(2)}
+  if(!s.done&&t>=(reduce?.5:1.3)){s.done=true;spawnAt(s.p.x,s.p.z)}
+  const fade=Math.max(0,Math.min(1,1-(t-1.9)/.6));s.path.style.opacity=fade;s.cur.style.opacity=Math.min(fade,reduce?1:Math.min(1,t/.15));
+  if(t>2.5){s.path.remove();s.ripple.remove();s.cur.remove();sketch=null}
 }
 
 /* ---------- size ---------- */

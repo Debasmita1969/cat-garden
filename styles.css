@@ -10,6 +10,13 @@
   --cta-lid: #d98d72;
   --cta-shadow: rgba(122, 82, 64, .22);
   --focus: #2e2a2c;
+  --cursor-fill: #ffffff;
+  --cursor-ink: #2e2a2c;
+  --tag-bg: rgba(38, 38, 31, .86);
+  --tag-ink: #ffffff;
+
+  /* Type tokens */
+  --font-display: Fredoka, system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -18,9 +25,14 @@ body { background: linear-gradient(var(--sky-top), var(--bg)) var(--bg); overflo
 
 /* the garden fills the window; there is no text on the page */
 #stage { position: relative; width: 100%; height: 100vh; height: 100dvh; }
-#stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+#stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
 #sketch { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #sketch path { fill: none; stroke: var(--sketch); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#sketch .ripple { fill: none; stroke: var(--sketch); stroke-width: 2; }
+#sketch .cursor path { fill: var(--cursor-fill); stroke: var(--cursor-ink); stroke-width: 1.4; }
+
+/* cat name, shown over the hovered cat */
+.tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none; background: var(--tag-bg); color: var(--tag-ink); font: 600 14px var(--font-display); padding: 3px 11px; border-radius: 99px; white-space: nowrap; display: none; }
 
 /* treat shaker: a small icon button tucked in the corner of the garden */
 #treat { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 52px; height: 52px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--cta-bg); color: var(--cta-ink); box-shadow: 0 4px 14px var(--cta-shadow); cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
