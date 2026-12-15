@@ -495,7 +495,18 @@ treatBtn.addEventListener('click',()=>{
   interacted=true;
   let p=randSpot();for(let k=0;k<40&&(Math.abs(p.x)>9||Math.abs(p.z)>5);k++)p=randSpot();
   bag={x:p.x,z:p.z,t:8};bagMesh.visible=true;bagMesh.position.set(bag.x,0,bag.z);
-  const n=cats.length;cats.forEach((c,k)=>{if(c.st==='held')return;const a=k/Math.max(1,n)*Math.PI*2;c.off={x:Math.cos(a)*.95,z:Math.sin(a)*.95};c.fast=false;c.next=null;setSt(c,'treat',10)});
+  /* seat the cats in rings round the bag, inner ring first, with room for tails so nobody sits on anybody.
+     Slots in the pond, the beds or under trees are skipped, and each slot goes to the nearest free cat. */
+  const free=cats.filter(c=>c.st!=='held'),slots=[];
+  for(let ring=0;slots.length<free.length&&ring<10;ring++){
+    const r=1.25+ring*1.55,m=Math.max(5,Math.floor(Math.PI*2*r/1.45)),a0=rand(0,Math.PI*2); /* a sitting cat's curled tail reaches ~.6 either side */
+    for(let j=0;j<m;j++){const a=a0+j/m*Math.PI*2,x=bag.x+Math.cos(a)*r,z=bag.z+Math.sin(a)*r,tp=typeAt(x,z);if((tp===FIELD||tp===PATH||tp===VEG)&&obst.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+.3))slots.push({x,z})}
+  }
+  for(const sl of slots){
+    if(!free.length)break;
+    let bi=0,bd=Infinity;free.forEach((c,i)=>{const d=Math.hypot(c.x-sl.x,c.z-sl.z);if(d<bd){bd=d;bi=i}});
+    const c=free.splice(bi,1)[0];c.off={x:sl.x-bag.x,z:sl.z-bag.z};c.fast=false;c.next=null;setSt(c,'treat',10);
+  }
   if(!reduce){treatBtn.classList.remove('shake');void treatBtn.offsetWidth;treatBtn.classList.add('shake')}
 });
 treatBtn.addEventListener('animationend',()=>treatBtn.classList.remove('shake'));
