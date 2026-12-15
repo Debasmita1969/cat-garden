@@ -1,0 +1,34 @@
+:root {
+  color-scheme: light;
+
+  /* Colour tokens. Always a pastel morning, whatever the system theme. */
+  --bg: #fdf4ef;
+  --sky-top: #fbdcd6;
+  --sketch: #9a7b6c;
+  --cta-bg: #fffaf7;
+  --cta-ink: #e9a58a;
+  --cta-lid: #d98d72;
+  --cta-shadow: rgba(122, 82, 64, .22);
+  --focus: #2e2a2c;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(var(--sky-top), var(--bg)) var(--bg); overflow: hidden; }
+
+/* the garden fills the window; there is no text on the page */
+#stage { position: relative; width: 100%; height: 100vh; height: 100dvh; }
+#stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+#sketch { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#sketch path { fill: none; stroke: var(--sketch); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* treat shaker: a small icon button tucked in the corner of the garden */
+#treat { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 52px; height: 52px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--cta-bg); color: var(--cta-ink); box-shadow: 0 4px 14px var(--cta-shadow); cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+#treat svg { width: 28px; height: 28px; fill: currentColor; }
+#treat .lid { fill: var(--cta-lid); }
+#treat .paw { fill: var(--cta-bg); }
+#treat:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--cta-shadow); }
+#treat:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+#treat.shake svg { animation: shake .5s ease-in-out; }
+@keyframes shake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(14deg); } 60% { transform: rotate(-10deg); } 80% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { #treat { transition: none; } #treat:hover { transform: none; } }
